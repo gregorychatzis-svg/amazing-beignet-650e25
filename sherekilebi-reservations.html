@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>შერეკილები — მართვა</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap');
+:root {
+  --wine:#7B2D3E; --wine-lt:#A84455; --gold:#C9A84C; --cream:#FAF6EF;
+  --warm:#F0E8D8; --ink:#1C1410; --muted:#7A6A5A; --border:#D9CEBC;
+  --green:#3A6B4A; --blue:#2A5BBE; --orange:#A07010;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'Inter',sans-serif;background:var(--cream);color:var(--ink);}
+.shell{display:flex;height:100vh;overflow:hidden;}
+
+/* SIDEBAR */
+.sidebar{width:230px;flex-shrink:0;background:var(--wine);display:flex;flex-direction:column;padding:0 0 20px;}
+.logo{padding:24px 20px 20px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:6px;}
+.logo-en{font-family:'Playfair Display',serif;font-size:17px;color:#fff;font-weight:600;letter-spacing:.03em;}
+.logo-ka{font-size:11px;color:rgba(255,255,255,.5);letter-spacing:.07em;margin-top:2px;}
+.logo-dot{display:inline-block;width:6px;height:6px;background:var(--gold);border-radius:50%;margin-left:6px;vertical-align:middle;}
+nav{flex:1;padding:0 10px;}
+.nav-section{font-size:9.5px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.1em;padding:12px 12px 4px;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:7px;font-size:13px;color:rgba(255,255,255,.7);cursor:pointer;transition:all .15s;margin-bottom:1px;user-select:none;}
+.nav-item:hover{background:rgba(255,255,255,.1);color:#fff;}
+.nav-item.active{background:rgba(255,255,255,.18);color:#fff;font-weight:500;}
+.nav-icon{font-size:15px;width:18px;text-align:center;}
+.nav-badge{margin-left:auto;background:var(--gold);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;min-width:18px;text-align:center;}
+
+.sidebar-footer{padding:0 16px;}
+.sidebar-date{font-size:11px;color:rgba(255,255,255,.4);}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{padding:16px 26px 14px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.page-title{font-family:'Playfair Display',serif;font-size:21px;font-weight:600;}
+.topbar-actions{display:flex;gap:8px;align-items:center;}
+.btn{padding:8px 15px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .15s;}
+.btn-primary{background:var(--wine);color:#fff;}
+.btn-primary:hover{background:var(--wine-lt);}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+.btn-ghost:hover{border-color:var(--wine);color:var(--wine);}
+.btn-green{background:var(--green);color:#fff;}
+.btn-green:hover{background:#2d5439;}
+.content{flex:1;overflow-y:auto;padding:22px 26px;}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px;}
+.stat-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+.stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;}
+.stat-value{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;margin:3px 0 2px;}
+.stat-sub{font-size:11px;color:var(--muted);}
+.stat-card.hi{border-color:var(--gold);background:linear-gradient(135deg,#fff 70%,#fdf8ec);}
+.stat-card.hi .stat-value{color:var(--wine);}
+
+/* TABLE */
+.table-wrap{background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:16px;}
+.table-header{padding:13px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.table-title{font-weight:600;font-size:13.5px;}
+.filter-row{display:flex;gap:6px;}
+.filter-btn{padding:4px 11px;border-radius:20px;font-size:11.5px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all .15s;}
+.filter-btn.active,.filter-btn:hover{background:var(--wine);color:#fff;border-color:var(--wine);}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:9px 14px;text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);background:var(--warm);border-bottom:1px solid var(--border);}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s;cursor:pointer;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:#fdf9f5;}
+td{padding:11px 14px;font-size:13px;}
+.guest-name{font-weight:500;}
+.guest-note{font-size:11px;color:var(--muted);margin-top:1px;}
+.action-icons{display:flex;gap:5px;}
+.icon-btn{width:26px;height:26px;border-radius:6px;border:1px solid var(--border);background:transparent;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:all .15s;}
+.icon-btn:hover{border-color:var(--wine);color:var(--wine);background:#fdf0f2;}
+
+/* BADGES */
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;}
+.badge-confirmed{background:#E6F4EA;color:#2D7A44;}
+.badge-pending{background:#FFF8E1;color:#A07010;}
+.badge-cancelled{background:#FDECEA;color:#B94040;}
+.badge-seated{background:#E8F0FE;color:#2A5BBE;}
+.badge-waitlist{background:#F3E8FF;color:#7B2FA0;}
+.badge-noshow{background:#FEF0E6;color:#C05010;}
+.badge-vip{background:linear-gradient(90deg,#fdf0c0,#fde88a);color:#7A5500;font-size:10px;}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .2s;}
+.overlay.open{opacity:1;pointer-events:all;}
+.modal{background:#fff;border-radius:14px;width:520px;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.22);transform:translateY(10px);transition:transform .2s;}
+.overlay.open .modal{transform:translateY(0);}
+.modal-head{padding:18px 22px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.modal-title{font-family:'Playfair Display',serif;font-size:18px;font-weight:600;}
+.modal-close{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:transparent;cursor:pointer;font-size:15px;color:var(--muted);display:flex;align-items:center;justify-content:center;}
+.modal-close:hover{background:var(--warm);}
+.modal-body{padding:18px 22px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-group{display:flex;flex-direction:column;gap:4px;}
+.form-group.full{grid-column:1/-1;}
+label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+input,select,textarea{padding:8px 11px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:'Inter',sans-serif;color:var(--ink);background:#fff;outline:none;transition:border .15s;}
+input:focus,select:focus,textarea:focus{border-color:var(--wine);}
+textarea{resize:vertical;min-height:60px;}
+.modal-foot{padding:12px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;}
+.form-section{font-size:11px;font-weight:700;color:var(--wine);text-transform:uppercase;letter-spacing:.08em;grid-column:1/-1;padding-top:6px;border-top:1px solid var(--border);margin-top:4px;}
+
+/* CALENDAR */
+.two-col{display:grid;grid-template-columns:1fr 260px;gap:14px;margin-bottom:20px;}
+.mini-cal{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px;}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.cal-month{font-weight:600;font-size:13.5px;}
+.cal-arrow{width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:transparent;cursor:pointer;font-size:13px;color:var(--muted);}
+.cal-arrow:hover{border-color:var(--wine);color:var(--wine);}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;}
+.cal-dow{font-size:10px;font-weight:600;color:var(--muted);padding:3px 0;text-transform:uppercase;}
+.cal-day{font-size:12px;padding:5px 2px;border-radius:5px;cursor:pointer;transition:all .1s;position:relative;}
+.cal-day:hover{background:var(--warm);}
+.cal-day.today{background:var(--wine);color:#fff;font-weight:600;}
+.cal-day.has-res::after{content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--gold);}
+.cal-day.empty{cursor:default;}
+.time-slots{background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.time-slots-head{padding:11px 14px;border-bottom:1px solid var(--border);font-weight:600;font-size:13px;}
+.slot{padding:8px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);font-size:12.5px;}
+.slot:last-child{border-bottom:none;}
+.slot-dot{width:8px;height:8px;border-radius:50%;}
+.dot-full{background:var(--wine);} .dot-ok{background:var(--green);} .dot-few{background:var(--gold);}
+
+/* FLOOR PLAN */
+.floor-wrap{background:#fff;border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:16px;}
+.floor-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.floor-zone-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed var(--border);}
+.floor-indoor{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
+.floor-outdoor{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.ftable{border:2px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;transition:all .15s;position:relative;min-height:80px;display:flex;flex-direction:column;justify-content:space-between;}
+.ftable:hover{box-shadow:0 3px 12px rgba(123,45,62,.12);}
+.ftable.free{border-color:#a8d5b5;background:#f6fbf7;}
+.ftable.taken{border-color:#e8b4bb;background:#fdf5f6;}
+.ftable.reserved{border-color:#f0d98a;background:#fffdf0;}
+.ftable.merged{border-color:#b8d0f0;background:#f0f4fc;border-style:dashed;}
+.ft-id{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;color:var(--wine);}
+.ft-cap{font-size:11px;color:var(--muted);}
+.ft-guest{font-size:11.5px;font-weight:500;margin-top:4px;}
+.ft-time{font-size:10.5px;color:var(--muted);}
+.ft-dot{position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;}
+.merge-btn{font-size:10px;padding:3px 7px;border-radius:5px;border:1px solid var(--border);background:transparent;cursor:pointer;color:var(--muted);transition:all .15s;margin-top:4px;}
+.merge-btn:hover{border-color:var(--blue);color:var(--blue);}
+.ftable.merge-selected{border-color:var(--blue)!important;background:#eef3ff!important;box-shadow:0 0 0 2px rgba(42,91,190,.2);}
+.floor-legend{display:flex;gap:14px;margin-bottom:12px;}
+.fl-item{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);}
+.fl-dot{width:9px;height:9px;border-radius:50%;}
+
+/* TABLES PAGE */
+.tables-section{margin-bottom:24px;}
+.section-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.section-heading-label{font-family:'Playfair Display',serif;font-size:15px;font-weight:600;}
+.section-heading-badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.06em;}
+.badge-indoor{background:#E8F0FE;color:#2A5BBE;}
+.badge-outdoor{background:#E6F4EA;color:#2D7A44;}
+.tables-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;}
+.table-card{background:#fff;border:2px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;transition:all .15s;position:relative;}
+.table-card:hover{border-color:var(--wine);box-shadow:0 4px 14px rgba(123,45,62,.1);}
+.table-card.status-free{border-color:#b2d8bc;background:#f6fbf7;}
+.table-card.status-taken{border-color:#e8b4bb;background:#fdf5f6;}
+.table-card.status-reserved{border-color:#f0d98a;background:#fffdf0;}
+.tc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.tc-id{font-family:'Playfair Display',serif;font-size:19px;font-weight:700;color:var(--wine);}
+.tc-status-dot{width:9px;height:9px;border-radius:50%;margin-top:4px;}
+.dot-free{background:#3A6B4A;} .dot-taken{background:#B94040;} .dot-reserved{background:#A07010;}
+.tc-capacity{font-size:11.5px;color:var(--muted);margin-bottom:5px;}
+.tc-guest{font-size:12.5px;font-weight:500;min-height:17px;}
+.tc-time{font-size:11px;color:var(--muted);}
+.tc-actions{display:flex;gap:5px;margin-top:9px;}
+.tc-btn{flex:1;padding:5px 0;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all .15s;}
+.tc-btn:hover{border-color:var(--wine);color:var(--wine);}
+.tc-btn.primary{background:var(--wine);color:#fff;border-color:var(--wine);}
+.tc-btn.primary:hover{background:var(--wine-lt);}
+.tables-legend{display:flex;gap:14px;margin-bottom:16px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);}
+
+/* GUESTS PAGE */
+.guest-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;align-items:flex-start;gap:12px;cursor:pointer;transition:all .15s;margin-bottom:8px;}
+.guest-card:hover{border-color:var(--wine);box-shadow:0 3px 10px rgba(123,45,62,.08);}
+.guest-avatar{width:40px;height:40px;border-radius:50%;background:var(--wine);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:16px;font-weight:600;flex-shrink:0;}
+.guest-avatar.vip{background:linear-gradient(135deg,#c9a84c,#a07010);}
+.guest-info{flex:1;}
+.guest-info-name{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;}
+.guest-info-sub{font-size:11.5px;color:var(--muted);margin-top:2px;}
+.guest-stats{display:flex;gap:16px;margin-top:6px;}
+.g-stat{font-size:11.5px;color:var(--muted);}
+.g-stat strong{color:var(--ink);font-weight:600;}
+.allergy-tag{display:inline-block;background:#FEF0E6;color:#C05010;font-size:10px;font-weight:500;padding:2px 7px;border-radius:10px;margin-right:4px;margin-top:3px;}
+.pref-tag{display:inline-block;background:#E6F4EA;color:#2D7A44;font-size:10px;font-weight:500;padding:2px 7px;border-radius:10px;margin-right:4px;margin-top:3px;}
+
+/* ANALYTICS */
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;}
+.chart-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px;}
+.chart-title{font-weight:600;font-size:13.5px;margin-bottom:14px;}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:12px;}
+.bar-label{width:50px;color:var(--muted);text-align:right;flex-shrink:0;}
+.bar-track{flex:1;height:14px;background:var(--warm);border-radius:7px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:7px;background:var(--wine);transition:width .5s;}
+.bar-fill.gold{background:var(--gold);}
+.bar-fill.green{background:var(--green);}
+.bar-val{width:28px;font-weight:600;color:var(--ink);}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.kpi-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 16px;text-align:center;}
+.kpi-val{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--wine);}
+.kpi-label{font-size:11px;color:var(--muted);margin-top:3px;}
+
+/* WAITLIST */
+.waitlist-item{background:#fff;border:1px solid var(--border);border-radius:9px;padding:12px 14px;display:flex;align-items:center;gap:10px;margin-bottom:7px;}
+.wl-num{width:26px;height:26px;border-radius:50%;background:var(--wine);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;}
+.wl-info{flex:1;}
+.wl-name{font-weight:500;font-size:13.5px;}
+.wl-sub{font-size:11.5px;color:var(--muted);}
+.wl-actions{display:flex;gap:6px;}
+
+/* PRINT */
+@media print{
+  .sidebar,.topbar,.action-icons,.tc-actions,.wl-actions,.btn,.filter-btn,.icon-btn{display:none!important;}
+  .shell{display:block;} .main{overflow:visible;} .content{padding:0;}
+  body{background:#fff;}
+}
+
+/* SETTINGS */
+.settings-wrap{max-width:680px;}
+.settings-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:22px 24px;margin-bottom:16px;}
+.settings-card-title{font-family:'Playfair Display',serif;font-size:16px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.days-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:16px;}
+.day-toggle{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;}
+.day-toggle input{display:none;}
+.day-chip{width:42px;height:42px;border-radius:50%;border:2px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--muted);transition:all .15s;cursor:pointer;}
+.day-toggle input:checked + .day-chip{background:var(--wine);border-color:var(--wine);color:#fff;}
+.day-lbl{font-size:10px;color:var(--muted);}
+.hours-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.shift-hours-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.shift-hours-row label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;width:60px;}
+.shift-hours-row input[type=time]{padding:7px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--ink);outline:none;}
+.shift-hours-row input[type=time]:focus{border-color:var(--wine);}
+.settings-save-btn{margin-top:6px;}
+.hours-divider{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;}
+.hours-divider::before,.hours-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.status-indicator{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:500;}
+.status-open{background:#E6F4EA;color:#2D7A44;}
+.status-closed{background:#FDECEA;color:#B94040;}
+/* WEEK VIEW */
+.week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.week-nav-title{font-family:'Playfair Display',serif;font-size:16px;font-weight:600;}
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:0;}
+.week-day-col{background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden;min-height:200px;}
+.week-day-col.today{border-color:var(--wine);}
+.week-day-col.today .week-day-head{background:var(--wine);color:#fff;}
+.week-day-head{padding:8px 6px;text-align:center;background:var(--warm);border-bottom:1px solid var(--border);}
+.week-day-name{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);}
+.week-day-col.today .week-day-name{color:rgba(255,255,255,.8);}
+.week-day-num{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;line-height:1;}
+.week-day-col.today .week-day-num{color:#fff;}
+.week-res-list{padding:6px;}
+.week-res-item{background:var(--wine);color:#fff;border-radius:5px;padding:4px 6px;margin-bottom:4px;font-size:11px;cursor:pointer;transition:opacity .15s;line-height:1.3;}
+.week-res-item:hover{opacity:.85;}
+.week-res-item.pending{background:var(--orange);}
+.week-res-item.seated{background:var(--blue);}
+.week-res-item.cancelled{background:var(--muted);opacity:.6;}
+.week-res-time{font-weight:600;}
+.week-res-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.week-add-btn{display:block;width:100%;padding:5px;font-size:11px;color:var(--muted);border:1px dashed var(--border);border-radius:5px;background:transparent;cursor:pointer;text-align:center;margin-top:2px;}
+.week-add-btn:hover{border-color:var(--wine);color:var(--wine);}
+.week-empty{padding:10px 6px;text-align:center;font-size:11px;color:var(--muted);}
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:#fff;padding:11px 16px;border-radius:8px;font-size:13px;box-shadow:0 4px 20px rgba(0,0,0,.25);transform:translateY(8px);opacity:0;transition:all .25s;z-index:200;}
+.toast.show{transform:translateY(0);opacity:1;}
+.alert-banner{background:linear-gradient(90deg,#fdf8e8,#fffdf0);border:1px solid var(--gold);border-radius:9px;padding:10px 14px;margin-bottom:14px;font-size:13px;display:flex;align-items:center;gap:8px;}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-en">Sherekilebi<span class="logo-dot"></span></div>
+    <div class="logo-ka">შერეკილები · Athens</div>
+  </div>
+
+  <nav>
+    <div class="nav-section">მართვა</div>
+    <div class="nav-item active" onclick="switchPage('reservations')"><span class="nav-icon">📋</span>ჯავშნები<span class="nav-badge" id="badgeRes">0</span></div>
+    <div class="nav-item" onclick="switchPage('floor')"><span class="nav-icon">🗺</span>Floor Plan</div>
+    <div class="nav-item" onclick="switchPage('tables')"><span class="nav-icon">🪑</span>მაგიდები</div>
+    <div class="nav-item" onclick="switchPage('waitlist')"><span class="nav-icon">⏳</span>Waitlist<span class="nav-badge" id="badgeWait">0</span></div>
+    <div class="nav-section">სტუმრები</div>
+    <div class="nav-item" onclick="switchPage('guests')"><span class="nav-icon">👤</span>სტუმრები</div>
+    <div class="nav-section">ანალიტიკა</div>
+    <div class="nav-item" onclick="switchPage('analytics')"><span class="nav-icon">📊</span>სტატისტიკა</div>
+    <div class="nav-item" onclick="switchPage('week')"><span class="nav-icon">🗓</span>კვირა</div>
+    <div class="nav-item" onclick="switchPage('calendar')"><span class="nav-icon">📅</span>კალენდარი</div>
+    <div class="nav-section">პარამეტრები</div>
+    <div class="nav-item" onclick="switchPage('settings')"><span class="nav-icon">⚙️</span>პარამეტრები</div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="sidebar-date" id="sidebarDate"></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">დღევანდელი ჯავშნები</div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" onclick="printDay()">🖨 Print</button>
+      <button class="btn btn-ghost" onclick="openWaitlistModal()">+ Waitlist</button>
+      <button class="btn btn-primary" onclick="openModal()">+ ახალი ჯავშანი</button>
+    </div>
+  </div>
+  <div class="content" id="mainContent"></div>
+</div>
+</div>
+
+<!-- RESERVATION MODAL -->
+<div class="overlay" id="overlay" onclick="closeModalOutside(event)">
+<div class="modal">
+  <div class="modal-head">
+    <div class="modal-title" id="modalTitle">ახალი ჯავშანი</div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="form-grid">
+      <div class="form-section">სტუმრის ინფო</div>
+      <div class="form-group">
+        <label>სახელი / გვარი</label>
+        <input type="text" id="fName" placeholder="სახელი" oninput="suggestGuest(this.value)">
+        <div id="guestSuggest" style="position:relative"></div>
+      </div>
+      <div class="form-group">
+        <label>ტელეფონი</label>
+        <input type="tel" id="fPhone" placeholder="+30 ან +995">
+      </div>
+      <div class="form-group full" id="guestAlertBox" style="display:none">
+        <div style="background:#fdf8e8;border:1px solid var(--gold);border-radius:7px;padding:8px 11px;font-size:12px;color:var(--orange)" id="guestAlertText"></div>
+      </div>
+      <div class="form-section">ჯავშნის დეტალი</div>
+      <div class="form-group">
+        <label>თარიღი</label>
+        <input type="date" id="fDate">
+      </div>
+      <div class="form-group">
+        <label>დრო</label>
+        <select id="fTime">
+          <option>13:00</option><option>13:30</option>
+            <option>14:00</option><option>14:30</option>
+            <option>15:00</option><option>15:30</option>
+            <option>16:00</option><option>16:30</option>
+            <option>17:00</option><option>17:30</option>
+            <option>18:00</option><option>18:30</option>
+            <option>19:00</option><option>19:30</option>
+            <option selected>20:00</option><option>20:30</option>
+            <option>21:00</option><option>21:30</option>
+            <option>22:00</option><option>22:30</option>
+            <option>23:00</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>ადამიანები</label>
+        <input type="number" id="fGuests" value="2" min="1" max="30">
+      </div>
+      <div class="form-group">
+        <label>მაგიდა</label>
+        <select id="fTable">
+          <option value="">— ავტო —</option>
+          <optgroup label="🏠 შიდა სივრცე">
+            <option value="I1">I1 — შიდა · 2 ადამ.</option>
+            <option value="I2">I2 — შიდა · 2 ადამ.</option>
+            <option value="I3">I3 — შიდა · 4 ადამ.</option>
+            <option value="I4">I4 — შიდა · 4 ადამ.</option>
+            <option value="I5">I5 — შიდა · 4 ადამ.</option>
+            <option value="I6">I6 — შიდა · 6 ადამ.</option>
+            <option value="I7">I7 — შიდა · 6 ადამ.</option>
+            <option value="I8">I8 — შიდა · 8 ადამ.</option>
+          </optgroup>
+          <optgroup label="🌿 გარე სივრცე">
+            <option value="O1">O1 — გარე · 2 ადამ.</option>
+            <option value="O2">O2 — გარე · 2 ადამ.</option>
+            <option value="O3">O3 — გარე · 4 ადამ.</option>
+            <option value="O4">O4 — გარე · 6 ადამ.</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>სტატუსი</label>
+        <select id="fStatus">
+          <option value="pending">⏳ Pending</option>
+          <option value="confirmed">✅ Confirmed</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>VIP / Regular</label>
+        <select id="fVip">
+          <option value="">Regular</option>
+          <option value="vip">⭐ VIP</option>
+          <option value="regular">🔁 Postfix სტუმარი</option>
+        </select>
+      </div>
+      <div class="form-section">დამატებითი</div>
+      <div class="form-group full">
+        <label>შენიშვნა / სპეც. მოთხოვნა</label>
+        <textarea id="fNote" placeholder="ალერგია, დაბადების დღე, საჭირო სკამი..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>გაუქმების მიზეზი (თუ გაუქმდა)</label>
+        <select id="fCancelReason">
+          <option value="">—</option>
+          <option value="no-show">No-show</option>
+          <option value="guest-cancel">სტუმარმა გააუქმა</option>
+          <option value="rest-cancel">რესტორანმა გააუქმა</option>
+          <option value="other">სხვა</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>დაბადების თარიღი</label>
+        <input type="date" id="fBirthday">
+      </div>
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-ghost" onclick="closeModal()">გაუქმება</button>
+    <button class="btn btn-primary" onclick="saveReservation()">შენახვა</button>
+  </div>
+</div>
+</div>
+
+<!-- WAITLIST MODAL -->
+<div class="overlay" id="wlOverlay" onclick="if(event.target.id==='wlOverlay')closeWlModal()">
+<div class="modal" style="width:420px">
+  <div class="modal-head">
+    <div class="modal-title">Waitlist-ში დამატება</div>
+    <button class="modal-close" onclick="closeWlModal()">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="form-grid">
+      <div class="form-group"><label>სახელი</label><input type="text" id="wlName"></div>
+      <div class="form-group"><label>ტელეფონი</label><input type="tel" id="wlPhone"></div>
+      <div class="form-group"><label>ადამიანები</label><input type="number" id="wlGuests" value="2" min="1" max="20"></div>
+      <div class="form-group"><label>სასურველი დრო</label><input type="time" id="wlTime" value="20:00"></div>
+      <div class="form-group full"><label>შენიშვნა</label><textarea id="wlNote" style="min-height:50px"></textarea></div>
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-ghost" onclick="closeWlModal()">გაუქმება</button>
+    <button class="btn btn-primary" onclick="saveWaitlist()">რიგში ჩაწერა</button>
+  </div>
+</div>
+</div>
+
+<!-- GUEST PROFILE MODAL -->
+<div class="overlay" id="guestOverlay" onclick="if(event.target.id==='guestOverlay')closeGuestModal()">
+<div class="modal">
+  <div class="modal-head">
+    <div class="modal-title" id="guestModalTitle">სტუმრის პროფილი</div>
+    <button class="modal-close" onclick="closeGuestModal()">✕</button>
+  </div>
+  <div class="modal-body" id="guestModalBody"></div>
+  <div class="modal-foot">
+    <button class="btn btn-ghost" onclick="closeGuestModal()">დახურვა</button>
+    <button class="btn btn-primary" onclick="newResForGuest()">+ ახალი ჯავშანი</button>
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="suggestDrop" style="position:fixed;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.12);z-index:300;min-width:220px;display:none;max-height:180px;overflow-y:auto;"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════
+function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k)||d);}catch(e){return JSON.parse(d);}}
+let reservations  = lsGet('shereRes4','[]');
+let waitlist      = lsGet('shereWait4','[]');
+let guestProfiles = lsGet('shereGuests4','[]');
+let mergeMode    = false;
+let mergeFirst   = null;
+
+let currentFilter= 'all';
+let editId       = null;
+let currentGuestId = null;
+
+const TABLES = [
+  {id:'I1',zone:'indoor',cap:2},{id:'I2',zone:'indoor',cap:2},
+  {id:'I3',zone:'indoor',cap:4},{id:'I4',zone:'indoor',cap:4},{id:'I5',zone:'indoor',cap:4},
+  {id:'I6',zone:'indoor',cap:6},{id:'I7',zone:'indoor',cap:6},
+  {id:'I8',zone:'indoor',cap:8},
+  {id:'O1',zone:'outdoor',cap:2},{id:'O2',zone:'outdoor',cap:2},
+  {id:'O3',zone:'outdoor',cap:4},{id:'O4',zone:'outdoor',cap:6},
+];
+
+function today(){ return new Date().toISOString().split('T')[0]; }
+function save(){
+  try{
+    localStorage.setItem('shereRes4', JSON.stringify(reservations));
+    localStorage.setItem('shereWait4', JSON.stringify(waitlist));
+    localStorage.setItem('shereGuests4', JSON.stringify(guestProfiles));
+  }catch(e){console.warn('localStorage unavailable');}
+}
+function nextId(arr){ return arr.length ? Math.max(...arr.map(r=>r.id))+1 : 1; }
+
+// ── Sample data ──
+
+// ═══════════════════════════════════════════════
+// SIDEBAR DATE + BADGES
+// ═══════════════════════════════════════════════
+function setSidebarDate(){
+  const d=new Date();
+  const days=['კვი','ორშ','სამ','ოთხ','ხუთ','პარ','შაბ'];
+  const months=['იანვ','თებ','მარ','აპრ','მაი','ივნ','ივლ','აგვ','სექ','ოქტ','ნოე','დეკ'];
+  document.getElementById('sidebarDate').textContent=`${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+function updateBadges(){
+  const todayShift = reservations.filter(r=>r.date===today()&&r.status!=='cancelled');
+  document.getElementById('badgeRes').textContent = todayShift.length;
+  document.getElementById('badgeWait').textContent = waitlist.length;
+}
+
+// ═══════════════════════════════════════════════
+// STATUS HELPERS
+// ═══════════════════════════════════════════════
+function statusBadge(s){
+  const m={confirmed:['badge-confirmed','✅ დადასტ.'],pending:['badge-pending','⏳ მოლოდ.'],
+    cancelled:['badge-cancelled','❌ გაუქმ.'],seated:['badge-seated','🍽 სტუმარი'],
+    noshow:['badge-noshow','👻 No-show'],waitlist:['badge-waitlist','⏳ Waitlist']};
+  const[cls,lbl]=m[s]||['badge-pending',s];
+  return `<span class="badge ${cls}">${lbl}</span>`;
+}
+function getTableStatus(tid){
+  const t=today();
+  const seated=reservations.find(r=>r.table===tid&&r.date===t&&r.status==='seated');
+  if(seated) return {status:'taken',res:seated};
+  const upcoming=reservations.find(r=>r.table===tid&&r.date===t&&(r.status==='confirmed'||r.status==='pending'));
+  if(upcoming) return {status:'reserved',res:upcoming};
+  return {status:'free',res:null};
+}
+
+// ═══════════════════════════════════════════════
+// BIRTHDAY ALERTS
+// ═══════════════════════════════════════════════
+function getBirthdayAlerts(){
+  const today_ = today();
+  const mm_dd = today_.slice(5);
+  return reservations.filter(r => r.birthday && r.birthday.slice(5)===mm_dd && r.date===today_);
+}
+
+// ═══════════════════════════════════════════════
+// RESERVATIONS PAGE
+// ═══════════════════════════════════════════════
+function renderReservations(){
+  const todayRes = reservations.filter(r=>r.date===today());
+  const list = todayRes.filter(r=>currentFilter==='all'||r.status===currentFilter).sort((a,b)=>a.time.localeCompare(b.time));
+
+  const bdays = getBirthdayAlerts();
+  const bdayBanner = bdays.length ? `<div class="alert-banner">🎂 <strong>დაბადების დღე დღეს:</strong> ${bdays.map(r=>r.name).join(', ')}</div>` : '';
+
+  const statAll   = todayRes.length;
+  const statG     = todayRes.filter(r=>r.status!=='cancelled'&&r.status!=='noshow').reduce((s,r)=>s+parseInt(r.guests||0),0);
+  const statConf  = todayRes.filter(r=>r.status==='confirmed').length;
+  const statPend  = todayRes.filter(r=>r.status==='pending').length;
+  const statNS    = todayRes.filter(r=>r.status==='noshow').length;
+
+  document.getElementById('mainContent').innerHTML = `
+    ${bdayBanner}
+    <div class="stats">
+      <div class="stat-card hi"><div class="stat-label">სულ</div><div class="stat-value">${statAll}</div><div class="stat-sub">ჯავშანი</div></div>
+      <div class="stat-card"><div class="stat-label">სტუმარი</div><div class="stat-value">${statG}</div><div class="stat-sub">ადამიანი</div></div>
+      <div class="stat-card"><div class="stat-label">დადასტ.</div><div class="stat-value">${statConf}</div><div class="stat-sub">confirmed</div></div>
+      <div class="stat-card"><div class="stat-label">მოლოდ.</div><div class="stat-value">${statPend}</div><div class="stat-sub">pending</div></div>
+      <div class="stat-card"><div class="stat-label">No-show</div><div class="stat-value" style="color:${statNS>0?'#B94040':'inherit'}">${statNS}</div><div class="stat-sub">გამოჩენა</div></div>
+    </div>
+    <div class="table-wrap">
+      <div class="table-header">
+        <div class="table-title">ჯავშნების სია — დღეს</div>
+        <div class="filter-row">
+          <button class="filter-btn ${currentFilter==='all'?'active':''}" onclick="filterTable('all',this)">ყველა</button>
+          <button class="filter-btn ${currentFilter==='confirmed'?'active':''}" onclick="filterTable('confirmed',this)">დადასტ.</button>
+          <button class="filter-btn ${currentFilter==='pending'?'active':''}" onclick="filterTable('pending',this)">მოლოდ.</button>
+          <button class="filter-btn ${currentFilter==='seated'?'active':''}" onclick="filterTable('seated',this)">სტუმარი</button>
+          <button class="filter-btn ${currentFilter==='noshow'?'active':''}" onclick="filterTable('noshow',this)">No-show</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>სტუმარი</th><th>დრო</th><th>ადამ.</th><th>მაგიდა</th><th>სტატუსი</th><th>მოქმ.</th></tr></thead>
+        <tbody>${list.map(r=>`
+          <tr onclick="editRes(${r.id})">
+            <td>
+              <div class="guest-name">${r.vip==='vip'?'⭐ ':r.vip==='regular'?'🔁 ':''}${r.name}</div>
+              <div class="guest-note">${r.phone}${r.note?` · ${r.note}`:''}</div>
+            </td>
+            <td>${r.time}</td>
+            <td>${r.guests}</td>
+            <td>${r.table||'—'}</td>
+            <td>${statusBadge(r.status)}</td>
+            <td>
+              <div class="action-icons" onclick="event.stopPropagation()">
+                <button class="icon-btn" title="დადასტ." onclick="quickStatus(${r.id},'confirmed')">✅</button>
+                <button class="icon-btn" title="სტუმარი" onclick="quickStatus(${r.id},'seated')">🍽</button>
+                <button class="icon-btn" title="No-show" onclick="quickStatus(${r.id},'noshow')">👻</button>
+                <button class="icon-btn" title="გაუქმება" onclick="quickStatus(${r.id},'cancelled')">❌</button>
+              </div>
+            </td>
+          </tr>`).join('')||'<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--muted)">ჯავშანი არ არის</td></tr>'}
+        </tbody>
+      </table>
+    </div>`;
+  updateBadges();
+}
+
+function filterTable(f,btn){
+  currentFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderReservations();
+}
+
+function quickStatus(id,status){
+  const r=reservations.find(r=>r.id===id);
+  if(!r) return;
+  if(status==='cancelled'&&!confirm('ნამდვილად გაუქმება?')) return;
+  r.status=status;
+  save(); refreshCurrentPage();
+  showToast(status==='confirmed'?'✔ დადასტურდა':status==='seated'?'🍽 სტუმარი ჩამოვიდა':status==='noshow'?'👻 No-show':'❌ გაუქმდა');
+}
+
+// ═══════════════════════════════════════════════
+// FLOOR PLAN PAGE
+// ═══════════════════════════════════════════════
+function renderFloor(){
+  const indoor  = TABLES.filter(t=>t.zone==='indoor');
+  const outdoor = TABLES.filter(t=>t.zone==='outdoor');
+
+  function card(t){
+    const {status,res}=getTableStatus(t.id);
+    const dot=status==='free'?'dot-free':status==='taken'?'dot-taken':'dot-reserved';
+    const cls=status==='free'?'free':status==='taken'?'taken':'reserved';
+    const sel = mergeMode&&mergeFirst===t.id ? 'merge-selected' : '';
+    const guest=res?`<div class="ft-guest">${res.name}</div><div class="ft-time">${res.time} · ${res.guests}👤</div>`
+      :`<div class="ft-guest" style="color:var(--muted)">—</div><div class="ft-time"></div>`;
+    const mergeBtn = mergeMode
+      ? `<button class="merge-btn" onclick="event.stopPropagation();selectMerge('${t.id}')">${mergeFirst===t.id?'✓ არჩეული':'+ გაერთ.'}</button>`
+      : `<button class="merge-btn" onclick="event.stopPropagation();startMerge('${t.id}')">⛓ გაერთ.</button>`;
+    return `<div class="ftable ${cls} ${sel}" onclick="openModalForTable('${t.id}')">
+      <div class="ft-dot ${dot}"></div>
+      <div><div class="ft-id">${t.id}</div><div class="ft-cap">${t.zone==='indoor'?'🏠':'🌿'} ${t.cap} ადამ.</div></div>
+      ${guest}
+      ${mergeBtn}
+    </div>`;
+  }
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="floor-wrap">
+      <div class="floor-header">
+        <div style="font-weight:600;font-size:14px">Floor Plan · დღეს</div>
+        <div style="display:flex;gap:8px">
+          ${mergeMode?`<button class="btn btn-ghost" onclick="cancelMerge()">გაერთიანების გაუქმება</button>`:`<button class="btn btn-ghost" onclick="startMergeMode()">⛓ მაგიდების გაერთიანება</button>`}
+        </div>
+      </div>
+      <div class="floor-legend">
+        <div class="fl-item"><div class="fl-dot" style="background:#3A6B4A"></div>თავისუფალი</div>
+        <div class="fl-item"><div class="fl-dot" style="background:#A07010"></div>დაჯავშნული</div>
+        <div class="fl-item"><div class="fl-dot" style="background:#B94040"></div>დაკავებული</div>
+      </div>
+      <div class="floor-zone-label">🏠 შიდა სივრცე</div>
+      <div class="floor-indoor">${indoor.map(card).join('')}</div>
+      <div class="floor-zone-label" style="margin-top:6px">🌿 გარე სივრცე</div>
+      <div class="floor-outdoor">${outdoor.map(card).join('')}</div>
+    </div>`;
+}
+
+function startMergeMode(){mergeMode=true;mergeFirst=null;renderFloor();showToast('პირველი მაგიდა აირჩიეთ');}
+function cancelMerge(){mergeMode=false;mergeFirst=null;renderFloor();}
+function startMerge(tid){if(!mergeMode){mergeMode=true;}mergeFirst=tid;renderFloor();showToast(`${tid} — მეორე მაგიდა აირჩიეთ`);}
+function selectMerge(tid){
+  if(!mergeFirst){mergeFirst=tid;renderFloor();return;}
+  if(mergeFirst===tid){showToast('სხვა მაგიდა აირჩიეთ');return;}
+  const a=TABLES.find(t=>t.id===mergeFirst), b=TABLES.find(t=>t.id===tid);
+  const combined = a.cap + b.cap;
+  showToast(`✔ ${mergeFirst} + ${tid} გაერთიანდა → ${combined} ადამ.`);
+  mergeMode=false; mergeFirst=null; renderFloor();
+}
+
+// ═══════════════════════════════════════════════
+// TABLES PAGE
+// ═══════════════════════════════════════════════
+function renderTablesPage(){
+  const indoor=TABLES.filter(t=>t.zone==='indoor');
+  const outdoor=TABLES.filter(t=>t.zone==='outdoor');
+  function card(t){
+    const{status,res}=getTableStatus(t.id);
+    const dot=status==='free'?'dot-free':status==='taken'?'dot-taken':'dot-reserved';
+    const guest=res?`<div class="tc-guest">${res.name}</div><div class="tc-time">${res.time} · ${res.guests} ადამ.</div>`
+      :`<div class="tc-guest" style="color:var(--muted)">თავისუფალია</div><div class="tc-time"></div>`;
+    const btn=status==='free'
+      ?`<button class="tc-btn primary" onclick="openModalForTable('${t.id}')">+ ჯავშანი</button>`
+      :`<button class="tc-btn" onclick="openModalForTable('${t.id}')">რედ.</button>
+        <button class="tc-btn" onclick="quickStatusTable('${t.id}','seated')">სტუმ. ↓</button>`;
+    return `<div class="table-card status-${status}">
+      <div class="tc-top"><div class="tc-id">${t.id}</div><div class="tc-status-dot ${dot}"></div></div>
+      <div class="tc-capacity">${t.zone==='indoor'?'🏠':'🌿'} ${t.cap} ადამ.</div>
+      ${guest}<div class="tc-actions">${btn}</div>
+    </div>`;
+  }
+  const free=TABLES.filter(t=>getTableStatus(t.id).status==='free').length;
+  const taken=TABLES.filter(t=>getTableStatus(t.id).status==='taken').length;
+  const res_=TABLES.filter(t=>getTableStatus(t.id).status==='reserved').length;
+  document.getElementById('mainContent').innerHTML=`
+    <div class="tables-legend">
+      <div class="legend-item"><div class="legend-dot fl-dot" style="width:9px;height:9px;border-radius:50%;background:#3A6B4A"></div>თავისუფალი (${free})</div>
+      <div class="legend-item"><div class="legend-dot fl-dot" style="width:9px;height:9px;border-radius:50%;background:#A07010"></div>დაჯავშნული (${res_})</div>
+      <div class="legend-item"><div class="legend-dot fl-dot" style="width:9px;height:9px;border-radius:50%;background:#B94040"></div>დაკავებული (${taken})</div>
+    </div>
+    <div class="tables-section">
+      <div class="section-heading"><div class="section-heading-label">შიდა სივრცე</div><span class="section-heading-badge badge-indoor">Indoor · 8 მაგიდა</span></div>
+      <div class="tables-grid">${indoor.map(card).join('')}</div>
+    </div>
+    <div class="tables-section">
+      <div class="section-heading"><div class="section-heading-label">გარე სივრცე</div><span class="section-heading-badge badge-outdoor">Outdoor · 4 მაგიდა</span></div>
+      <div class="tables-grid">${outdoor.map(card).join('')}</div>
+    </div>`;
+}
+function quickStatusTable(tid,status){
+  const{res}=getTableStatus(tid);
+  if(res){res.status=status;save();refreshCurrentPage();showToast(`✔ ${tid} — სტუმარი ჩამოვიდა`);}
+}
+
+// ═══════════════════════════════════════════════
+// WAITLIST PAGE
+// ═══════════════════════════════════════════════
+function renderWaitlist(){
+  document.getElementById('mainContent').innerHTML=`
+    <div class="table-wrap" style="margin-bottom:14px">
+      <div class="table-header"><div class="table-title">⏳ Waitlist (${waitlist.length})</div></div>
+      <div style="padding:14px">
+        ${waitlist.length?waitlist.map((w,i)=>`
+          <div class="waitlist-item">
+            <div class="wl-num">${i+1}</div>
+            <div class="wl-info">
+              <div class="wl-name">${w.name}</div>
+              <div class="wl-sub">${w.phone} · ${w.guests} ადამ. · სასურ. ${w.time}${w.note?' · '+w.note:''}</div>
+            </div>
+            <div class="wl-actions">
+              <button class="btn btn-green" style="font-size:12px;padding:5px 10px" onclick="promoteWaitlist(${w.id})">→ ჯავშანი</button>
+              <button class="btn btn-ghost" style="font-size:12px;padding:5px 10px" onclick="removeWaitlist(${w.id})">✕</button>
+            </div>
+          </div>`).join('')
+        :'<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">Waitlist ცარიელია</div>'}
+      </div>
+    </div>`;
+  updateBadges();
+}
+function openWaitlistModal(){document.getElementById('wlOverlay').classList.add('open');}
+function closeWlModal(){document.getElementById('wlOverlay').classList.remove('open');}
+function saveWaitlist(){
+  const name=document.getElementById('wlName').value.trim();
+  if(!name){showToast('სახელი სავალდებულოა');return;}
+  waitlist.push({id:nextId(waitlist),name,phone:document.getElementById('wlPhone').value.trim(),
+    guests:parseInt(document.getElementById('wlGuests').value),
+    time:document.getElementById('wlTime').value,note:document.getElementById('wlNote').value.trim(),
+    addedAt:new Date().toTimeString().slice(0,5)});
+  save();closeWlModal();updateBadges();
+  showToast('✔ Waitlist-ში ჩაიწერა');
+  if(document.getElementById('pageTitle').textContent.includes('Waitlist')) renderWaitlist();
+}
+function removeWaitlist(id){
+  waitlist=waitlist.filter(w=>w.id!==id);save();renderWaitlist();
+}
+function promoteWaitlist(id){
+  const w=waitlist.find(w=>w.id===id);
+  if(!w) return;
+  waitlist=waitlist.filter(x=>x.id!==id);
+  openModal(null);
+  document.getElementById('fName').value=w.name;
+  document.getElementById('fPhone').value=w.phone;
+  document.getElementById('fGuests').value=w.guests;
+  document.getElementById('fTime').value=w.time;
+  document.getElementById('fNote').value=w.note;
+  save();updateBadges();
+  showToast('✔ Waitlist → ჯავშნის ფორმა');
+}
+
+// ═══════════════════════════════════════════════
+// GUESTS PAGE
+// ═══════════════════════════════════════════════
+function buildGuestProfiles(){
+  reservations.forEach(r=>{
+    let gp=guestProfiles.find(g=>g.phone===r.phone||g.name===r.name);
+    if(!gp){
+      gp={id:nextId(guestProfiles),name:r.name,phone:r.phone,birthday:r.birthday||'',
+        vip:r.vip||'',allergies:[],prefs:[],visits:0,lastVisit:'',note:''};
+      guestProfiles.push(gp);
+    }
+    if(r.status!=='cancelled'&&r.status!=='noshow') gp.visits=reservations.filter(x=>(x.phone===r.phone||x.name===r.name)&&x.status!=='cancelled'&&x.status!=='noshow').length;
+    if(r.date>gp.lastVisit) gp.lastVisit=r.date;
+    if(r.vip) gp.vip=r.vip;
+    if(r.birthday) gp.birthday=r.birthday;
+  });
+  save();
+}
+function renderGuests(){
+  buildGuestProfiles();
+  const sorted=[...guestProfiles].sort((a,b)=>b.visits-a.visits);
+  document.getElementById('mainContent').innerHTML=`
+    <div style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center">
+      <input type="text" placeholder="🔍 სახელი ან ტელეფონი..." oninput="filterGuests(this.value)"
+        style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;width:280px;outline:none">
+      <div style="font-size:12px;color:var(--muted)">${sorted.length} სტუმარი ბაზაში</div>
+    </div>
+    <div id="guestList">${renderGuestList(sorted)}</div>`;
+}
+function renderGuestList(list){
+  return list.map(g=>{
+    const init=g.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const bday=g.birthday&&g.birthday.slice(5)===today().slice(5)?'🎂 ':''
+    return `<div class="guest-card" onclick="openGuestProfile(${g.id})">
+      <div class="guest-avatar ${g.vip==='vip'?'vip':''}">${init}</div>
+      <div class="guest-info">
+        <div class="guest-info-name">
+          ${bday}${g.name}
+          ${g.vip==='vip'?'<span class="badge badge-vip">VIP</span>':''}
+          ${g.vip==='regular'?'<span class="badge" style="background:#E8F0FE;color:#2A5BBE;font-size:10px">🔁 Regular</span>':''}
+        </div>
+        <div class="guest-info-sub">${g.phone}</div>
+        <div class="guest-stats">
+          <div class="g-stat">ვიზიტი: <strong>${g.visits}</strong></div>
+          <div class="g-stat">ბოლო: <strong>${g.lastVisit?formatDate(g.lastVisit):'—'}</strong></div>
+        </div>
+        <div style="margin-top:4px">
+          ${g.allergies.map(a=>`<span class="allergy-tag">⚠ ${a}</span>`).join('')}
+          ${g.prefs.map(p=>`<span class="pref-tag">✓ ${p}</span>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  }).join('')||'<div style="color:var(--muted);text-align:center;padding:30px">სტუმარი ვერ მოიძებნა</div>';
+}
+function filterGuests(q){
+  const list=q?guestProfiles.filter(g=>g.name.toLowerCase().includes(q.toLowerCase())||g.phone.includes(q)):guestProfiles;
+  document.getElementById('guestList').innerHTML=renderGuestList(list.sort((a,b)=>b.visits-a.visits));
+}
+function openGuestProfile(id){
+  const g=guestProfiles.find(g=>g.id===id);
+  if(!g) return;
+  currentGuestId=id;
+  const history=reservations.filter(r=>r.name===g.name||r.phone===g.phone).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).slice(0,8);
+  document.getElementById('guestModalTitle').textContent=g.name;
+  document.getElementById('guestModalBody').innerHTML=`
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+      <div class="guest-avatar ${g.vip==='vip'?'vip':''}" style="width:52px;height:52px;font-size:20px">${g.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}</div>
+      <div>
+        <div style="font-size:16px;font-weight:600">${g.name}</div>
+        <div style="color:var(--muted);font-size:13px">${g.phone}</div>
+        <div style="margin-top:4px">${g.vip==='vip'?'<span class="badge badge-vip">⭐ VIP</span>':''}</div>
+      </div>
+    </div>
+    <div class="form-grid" style="margin-bottom:14px">
+      <div class="form-group"><label>ვიზიტები</label><input type="number" value="${g.visits}" readonly style="background:var(--warm)"></div>
+      <div class="form-group"><label>ბოლო ვიზიტი</label><input type="text" value="${g.lastVisit?formatDate(g.lastVisit):'—'}" readonly style="background:var(--warm)"></div>
+      <div class="form-group"><label>დაბადების თარიღი</label><input type="date" value="${g.birthday}" onchange="updateGuestField(${g.id},'birthday',this.value)"></div>
+      <div class="form-group"><label>სტატუსი</label><select onchange="updateGuestField(${g.id},'vip',this.value)">
+        <option value="" ${!g.vip?'selected':''}>Regular</option>
+        <option value="vip" ${g.vip==='vip'?'selected':''}>⭐ VIP</option>
+        <option value="regular" ${g.vip==='regular'?'selected':''}>🔁 Frequent</option>
+      </select></div>
+      <div class="form-group full"><label>ალერგია (მძ. გამყ.)</label><input type="text" value="${g.allergies.join(', ')}" onchange="updateGuestField(${g.id},'allergies',this.value.split(',').map(s=>s.trim()).filter(Boolean))"></div>
+      <div class="form-group full"><label>პრეფერენციები</label><input type="text" value="${g.prefs.join(', ')}" onchange="updateGuestField(${g.id},'prefs',this.value.split(',').map(s=>s.trim()).filter(Boolean))"></div>
+      <div class="form-group full"><label>შენიშვნა</label><textarea onchange="updateGuestField(${g.id},'note',this.value)">${g.note}</textarea></div>
+    </div>
+    <div style="font-weight:600;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">ჯავშნების ისტორია</div>
+    ${history.map(r=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px">
+      <span>${formatDate(r.date)} ${r.time}</span>
+      <span>${r.table||'—'} · ${r.guests}👤</span>
+      ${statusBadge(r.status)}
+    </div>`).join('')||'<div style="color:var(--muted);font-size:13px">ისტორია არ არის</div>'}`;
+  document.getElementById('guestOverlay').classList.add('open');
+}
+function updateGuestField(id,field,val){
+  const g=guestProfiles.find(g=>g.id===id);
+  if(g){g[field]=val;save();showToast('✔ შენახულია');}
+}
+function closeGuestModal(){document.getElementById('guestOverlay').classList.remove('open');}
+function newResForGuest(){
+  const g=guestProfiles.find(g=>g.id===currentGuestId);
+  closeGuestModal();
+  openModal(null);
+  if(g){document.getElementById('fName').value=g.name;document.getElementById('fPhone').value=g.phone;}
+}
+
+// ═══════════════════════════════════════════════
+// ANALYTICS PAGE
+// ═══════════════════════════════════════════════
+function renderAnalytics(){
+  const allRes = reservations.filter(r=>r.status!=='cancelled');
+  const noshow = reservations.filter(r=>r.status==='noshow').length;
+  const total  = reservations.length;
+  const noshowRate = total>0?Math.round(noshow/total*100):0;
+  const avgParty = allRes.length>0?(allRes.reduce((s,r)=>s+parseInt(r.guests||0),0)/allRes.length).toFixed(1):0;
+
+  // busiest hours
+  const hourMap={};
+  allRes.forEach(r=>{const h=r.time.split(':')[0];hourMap[h]=(hourMap[h]||0)+1;});
+  const hours=Object.entries(hourMap).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const maxH=hours.length?hours[0][1]:1;
+
+  // busiest tables
+  const tableMap={};
+  allRes.forEach(r=>{if(r.table)tableMap[r.table]=(tableMap[r.table]||0)+1;});
+  const tables=Object.entries(tableMap).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const maxT=tables.length?tables[0][1]:1;
+
+  // cancel reasons
+  const cancelMap={};
+  reservations.filter(r=>r.cancelReason).forEach(r=>{cancelMap[r.cancelReason]=(cancelMap[r.cancelReason]||0)+1;});
+  const cancels=Object.entries(cancelMap);
+
+  // weekday distribution
+  const dayNames=['კვი','ორშ','სამ','ოთხ','ხუთ','პარ','შაბ'];
+  const dayMap={0:0,1:0,2:0,3:0,4:0,5:0,6:0};
+  allRes.forEach(r=>{const d=new Date(r.date).getDay();dayMap[d]=(dayMap[d]||0)+1;});
+  const maxD=Math.max(...Object.values(dayMap),1);
+
+  document.getElementById('mainContent').innerHTML=`
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-val">${total}</div><div class="kpi-label">სულ ჯავშანი</div></div>
+      <div class="kpi-card"><div class="kpi-val">${noshowRate}%</div><div class="kpi-label">No-show Rate</div></div>
+      <div class="kpi-card"><div class="kpi-val">${avgParty}</div><div class="kpi-label">საშ. ჯგუფი</div></div>
+      <div class="kpi-card"><div class="kpi-val">${allRes.filter(r=>r.vip==='vip').length}</div><div class="kpi-label">VIP ვიზიტი</div></div>
+      <div class="kpi-card"><div class="kpi-val">${guestProfiles.length}</div><div class="kpi-label">სტუმრის ბაზა</div></div>
+      <div class="kpi-card"><div class="kpi-val">${allRes.reduce((s,r)=>s+parseInt(r.guests||0),0)}</div><div class="kpi-label">სულ სტუმარი</div></div>
+    </div>
+    <div class="analytics-grid">
+      <div class="chart-card">
+        <div class="chart-title">⏰ ყველაზე დატვირთული საათი</div>
+        ${hours.map(([h,c])=>`<div class="bar-row">
+          <div class="bar-label">${h}:00</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(c/maxH*100)}%"></div></div>
+          <div class="bar-val">${c}</div>
+        </div>`).join('')||'<div style="color:var(--muted);font-size:13px">მონაცემი არ არის</div>'}
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🪑 ყველაზე პოპულარული მაგიდა</div>
+        ${tables.map(([tid,c])=>`<div class="bar-row">
+          <div class="bar-label">${tid}</div>
+          <div class="bar-track"><div class="bar-fill gold" style="width:${Math.round(c/maxT*100)}%"></div></div>
+          <div class="bar-val">${c}</div>
+        </div>`).join('')||'<div style="color:var(--muted);font-size:13px">მონაცემი არ არის</div>'}
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📅 კვირის დღეები</div>
+        ${Object.entries(dayMap).map(([d,c])=>`<div class="bar-row">
+          <div class="bar-label">${dayNames[d]}</div>
+          <div class="bar-track"><div class="bar-fill green" style="width:${Math.round(c/maxD*100)}%"></div></div>
+          <div class="bar-val">${c}</div>
+        </div>`).join('')}
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">❌ გაუქმების მიზეზები</div>
+        ${cancels.length?cancels.map(([r,c])=>`<div class="bar-row">
+          <div class="bar-label" style="width:90px;font-size:10.5px">${r}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(c/cancels.reduce((s,[,v])=>s+v,0)*100)}%;background:#B94040"></div></div>
+          <div class="bar-val">${c}</div>
+        </div>`).join(''):'<div style="color:var(--muted);font-size:13px">გაუქმება არ არის</div>'}
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════
+// CALENDAR PAGE
+// ═══════════════════════════════════════════════
+function renderCalendarPage(){
+  const now=new Date();const y=now.getFullYear(),m=now.getMonth();
+  const firstDay=new Date(y,m,1).getDay();const daysInMonth=new Date(y,m+1,0).getDate();
+  const months=['იანვარი','თებერვალი','მარტი','აპრილი','მაისი','ივნისი','ივლისი','აგვისტო','სექტემბერი','ოქტომბერი','ნოემბერი','დეკემბერი'];
+  const counts={};
+  reservations.forEach(r=>{
+    if(r.date.startsWith(`${y}-${String(m+1).padStart(2,'0')}`)){
+      const d=parseInt(r.date.split('-')[2]);counts[d]=(counts[d]||0)+1;
+    }
+  });
+  let cells='';
+  const offset=(firstDay+6)%7;
+  for(let i=0;i<offset;i++) cells+=`<div class="cal-day empty"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const isToday=d===now.getDate();
+    cells+=`<div class="cal-day ${isToday?'today':''} ${counts[d]?'has-res':''}" title="${counts[d]||0} ჯავშანი">${d}</div>`;
+  }
+  const todayRes=reservations.filter(r=>r.date===today()).sort((a,b)=>a.time.localeCompare(b.time));
+  const slotMap={};todayRes.forEach(r=>{slotMap[r.time]=(slotMap[r.time]||0)+r.guests;});
+  const slotRows=Object.entries(slotMap).map(([t,g])=>{
+    const pct=g/30;const cls=pct>.8?'dot-full':pct>.5?'dot-few':'dot-ok';
+    return `<div class="slot"><span>${t}</span><span>${g} ადამ.</span><span class="slot-dot ${cls}"></span></div>`;
+  }).join('')||'<div style="padding:14px;color:var(--muted);font-size:12.5px">დღეს ჯავშანი არ არის</div>';
+
+  document.getElementById('mainContent').innerHTML=`
+    <div class="two-col">
+      <div class="mini-cal">
+        <div class="cal-nav">
+          <button class="cal-arrow">‹</button>
+          <div class="cal-month">${months[m]} ${y}</div>
+          <button class="cal-arrow">›</button>
+        </div>
+        <div class="cal-grid">
+          <div class="cal-dow">ორ</div><div class="cal-dow">სა</div><div class="cal-dow">ოთ</div>
+          <div class="cal-dow">ხუ</div><div class="cal-dow">პა</div><div class="cal-dow">შა</div><div class="cal-dow">კვ</div>
+          ${cells}
+        </div>
+      </div>
+      <div class="time-slots">
+        <div class="time-slots-head">დღეს · სიტუაცია</div>${slotRows}
+      </div>
+    </div>
+    <div class="table-wrap">
+      <div class="table-header"><div class="table-title">ამ თვის ყველა ჯავშანი</div></div>
+      <table><thead><tr><th>სტუმარი</th><th>თარიღი / დრო</th><th>ადამ.</th><th>სტატუსი</th></tr></thead>
+      <tbody>${[...reservations].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(r=>`
+        <tr onclick="editRes(${r.id})"><td><div class="guest-name">${r.name}</div></td>
+        <td>${formatDate(r.date)} ${r.time}</td><td>${r.guests}</td><td>${statusBadge(r.status)}</td></tr>`).join('')}
+      </tbody></table>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════
+function openModal(res=null){
+  editId=res?res.id:null;
+  document.getElementById('modalTitle').textContent=res?'ჯავშნის რედაქტირება':'ახალი ჯავშანი';
+  document.getElementById('fName').value=res?.name||'';
+  document.getElementById('fPhone').value=res?.phone||'';
+  document.getElementById('fDate').value=res?.date||today();
+  document.getElementById('fTime').value=res?.time||'20:00';
+  document.getElementById('fGuests').value=res?.guests||2;
+  document.getElementById('fTable').value=res?.table||'';
+  document.getElementById('fStatus').value=res?.status||'pending';
+  document.getElementById('fVip').value=res?.vip||'';
+  document.getElementById('fNote').value=res?.note||'';
+  document.getElementById('fCancelReason').value=res?.cancelReason||'';
+  document.getElementById('fBirthday').value=res?.birthday||'';
+  document.getElementById('guestAlertBox').style.display='none';
+  document.getElementById('overlay').classList.add('open');
+  if(res?.name) suggestGuest(res.name);
+}
+function closeModal(){document.getElementById('overlay').classList.remove('open');hideSuggest();}
+function closeModalOutside(e){if(e.target.id==='overlay')closeModal();}
+
+function saveReservation(){
+  const name=document.getElementById('fName').value.trim();
+  if(!name){showToast('სახელი სავალდებულოა');return;}
+  const date=document.getElementById('fDate').value;
+  const time=document.getElementById('fTime').value;
+  const obj={
+    id:editId||nextId(reservations),name,
+    phone:document.getElementById('fPhone').value.trim(),
+    date,time,guests:parseInt(document.getElementById('fGuests').value),
+    table:document.getElementById('fTable').value,
+    status:document.getElementById('fStatus').value,
+    vip:document.getElementById('fVip').value,
+    note:document.getElementById('fNote').value.trim(),
+    cancelReason:document.getElementById('fCancelReason').value,
+    birthday:document.getElementById('fBirthday').value,
+  };
+  if(editId){const i=reservations.findIndex(r=>r.id===editId);if(i>=0)reservations[i]=obj;}
+  else reservations.push(obj);
+  // update guest profile
+  let gp=guestProfiles.find(g=>g.phone===obj.phone||g.name===obj.name);
+  if(!gp){gp={id:nextId(guestProfiles),name:obj.name,phone:obj.phone,birthday:obj.birthday,vip:obj.vip,allergies:[],prefs:[],visits:0,lastVisit:'',note:''};guestProfiles.push(gp);}
+  if(obj.birthday) gp.birthday=obj.birthday;
+  if(obj.vip) gp.vip=obj.vip;
+  gp.visits=reservations.filter(r=>(r.phone===obj.phone||r.name===obj.name)&&r.status!=='cancelled'&&r.status!=='noshow').length;
+  gp.lastVisit=reservations.filter(r=>r.phone===obj.phone||r.name===obj.name).sort((a,b)=>b.date.localeCompare(a.date))[0]?.date||'';
+  save();closeModal();refreshCurrentPage();
+  showToast(editId?'✔ ჯავშანი განახლდა':'✔ ახალი ჯავშანი დაემატა');
+}
+function editRes(id){const r=reservations.find(r=>r.id===id);if(r)openModal(r);}
+
+// ═══════════════════════════════════════════════
+// TABLE → MODAL
+// ═══════════════════════════════════════════════
+function openModalForTable(tableId){
+  const tbl=TABLES.find(t=>t.id===tableId);
+  const{res}=getTableStatus(tableId);
+  if(res){openModal(res);return;}
+  openModal(null);
+  const sel=document.getElementById('fTable');
+  sel.value=tableId;
+  if(!sel.value){
+    const opt=document.createElement('option');
+    const zone=tbl.zone==='indoor'?'შიდა':'გარე';
+    opt.value=tableId;opt.textContent=`${tableId} — ${zone} · ${tbl.cap} ადამ.`;
+    sel.insertBefore(opt,sel.options[1]);sel.value=tableId;
+  }
+}
+
+// ═══════════════════════════════════════════════
+// GUEST SUGGEST (autocomplete)
+// ═══════════════════════════════════════════════
+function suggestGuest(q){
+  const drop=document.getElementById('suggestDrop');
+  if(!q||q.length<2){drop.style.display='none';document.getElementById('guestAlertBox').style.display='none';return;}
+  const matches=guestProfiles.filter(g=>g.name.toLowerCase().includes(q.toLowerCase())||g.phone.includes(q));
+  if(!matches.length){drop.style.display='none';return;}
+  const inp=document.getElementById('fName');
+  const rect=inp.getBoundingClientRect();
+  drop.style.left=rect.left+'px';drop.style.top=(rect.bottom+4)+'px';drop.style.width=rect.width+'px';
+  drop.innerHTML=matches.slice(0,5).map(g=>`
+    <div style="padding:9px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--border)"
+      onmousedown="pickGuest(${g.id})"
+      onmouseover="this.style.background='var(--warm)'" onmouseout="this.style.background=''">
+      ${g.vip==='vip'?'⭐ ':g.vip==='regular'?'🔁 ':''}${g.name}
+      <span style="color:var(--muted);font-size:11px;margin-left:6px">${g.phone}</span>
+    </div>`).join('');
+  drop.style.display='block';
+}
+function pickGuest(id){
+  const g=guestProfiles.find(g=>g.id===id);if(!g) return;
+  document.getElementById('fName').value=g.name;
+  document.getElementById('fPhone').value=g.phone;
+  document.getElementById('fVip').value=g.vip||'';
+  document.getElementById('fBirthday').value=g.birthday||'';
+  hideSuggest();
+  // show alert for allergies/prefs
+  const alerts=[];
+  if(g.allergies.length) alerts.push(`⚠ ალერგია: ${g.allergies.join(', ')}`);
+  if(g.prefs.length) alerts.push(`✓ პრეფ: ${g.prefs.join(', ')}`);
+  if(g.vip==='vip') alerts.push('⭐ VIP სტუმარი');
+  if(g.birthday&&g.birthday.slice(5)===today().slice(5)) alerts.push('🎂 დაბადების დღე დღეს!');
+  if(alerts.length){
+    document.getElementById('guestAlertText').textContent=alerts.join(' · ');
+    document.getElementById('guestAlertBox').style.display='block';
+  }
+}
+function hideSuggest(){document.getElementById('suggestDrop').style.display='none';}
+document.addEventListener('click',e=>{if(!e.target.closest('#suggestDrop')&&e.target.id!=='fName')hideSuggest();});
+
+// ═══════════════════════════════════════════════
+// PRINT
+// ═══════════════════════════════════════════════
+function printDay(){
+
+  const list=reservations.filter(r=>r.date===today()&&r.status!=='cancelled').sort((a,b)=>a.time.localeCompare(b.time));
+  const win=window.open('','_blank');
+  win.document.write(`<html><head><title>შერეკილები · ${today()}</title>
+  <style>body{font-family:Arial,sans-serif;padding:20px;font-size:13px;}
+  h2{margin-bottom:4px;}p{color:#666;margin-bottom:14px;}
+  table{width:100%;border-collapse:collapse;}
+  th{background:#7B2D3E;color:#fff;padding:8px;text-align:left;font-size:12px;}
+  td{padding:8px;border-bottom:1px solid #ddd;}tr:nth-child(even){background:#faf6ef;}
+  .vip{color:#c9a84c;font-weight:bold;}</style></head><body>
+  <h2>შერეკილები · ${today()}</h2>
+  <p>${today()} · სულ: ${list.length} ჯავშანი · ${list.reduce((s,r)=>s+r.guests,0)} სტუმარი</p>
+  <table><tr><th>#</th><th>სახელი</th><th>დრო</th><th>ადამ.</th><th>მაგიდა</th><th>შენიშვნა</th></tr>
+  ${list.map((r,i)=>`<tr><td>${i+1}</td><td>${r.vip==='vip'?'<span class="vip">⭐ </span>':''}${r.name}</td>
+  <td>${r.time}</td><td>${r.guests}</td><td>${r.table||'—'}</td><td>${r.note||''}</td></tr>`).join('')}
+  </table></body></html>`);
+  win.document.close();win.print();
+}
+
+// ═══════════════════════════════════════════════
+// WEEK VIEW
+// ═══════════════════════════════════════════════
+let weekOffset = 0; // 0 = current week
+
+function getWeekDates(offset){
+  const now = new Date();
+  const day = now.getDay();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((day+6)%7) + offset*7);
+  return Array.from({length:7},(_,i)=>{
+    const d = new Date(monday);
+    d.setDate(monday.getDate()+i);
+    return d;
+  });
+}
+
+function dateStr(d){
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function renderWeekView(){
+  const days = getWeekDates(weekOffset);
+  const DAY_NAMES = ['ორშ','სამ','ოთხ','ხუთ','პარ','შაბ','კვი'];
+  const todayStr = today();
+  const firstDay = days[0];
+  const lastDay  = days[6];
+  const fmt = d => `${d.getDate()} ${['იან','თებ','მარ','აპრ','მაი','ივნ','ივლ','აგვ','სექ','ოქტ','ნოე','დეკ'][d.getMonth()]}`;
+
+  const cols = days.map((d,i)=>{
+    const ds = dateStr(d);
+    const isToday = ds===todayStr;
+    const dayRes = reservations.filter(r=>r.date===ds&&r.status!=='cancelled').sort((a,b)=>a.time.localeCompare(b.time));
+    const items = dayRes.map(r=>`
+      <div class="week-res-item ${r.status==='pending'?'pending':r.status==='seated'?'seated':r.status==='cancelled'?'cancelled':''}"
+           onclick="editRes(${r.id})" title="${r.name} · ${r.guests}👤">
+        <div class="week-res-time">${r.time}</div>
+        <div class="week-res-name">${r.vip==='vip'?'⭐ ':''}${r.name}</div>
+      </div>`).join('');
+    const total = dayRes.length;
+    return `
+      <div class="week-day-col${isToday?' today':''}">
+        <div class="week-day-head">
+          <div class="week-day-name">${DAY_NAMES[i]}</div>
+          <div class="week-day-num">${d.getDate()}</div>
+          ${total>0?`<div style="font-size:9px;margin-top:2px;opacity:.8">${total} ჯავშ.</div>`:''}
+        </div>
+        <div class="week-res-list">
+          ${items||`<div class="week-empty">—</div>`}
+          <button class="week-add-btn" onclick="openModalForDate('${ds}')">+ ჯავშანი</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('mainContent').innerHTML=`
+    <div class="week-nav">
+      <button class="btn btn-ghost" onclick="weekOffset--;renderWeekView()">‹ წინა</button>
+      <div class="week-nav-title">${fmt(firstDay)} — ${fmt(lastDay)}</div>
+      <button class="btn btn-ghost" onclick="weekOffset++;renderWeekView()">შემდეგი ›</button>
+    </div>
+    <div style="display:flex;gap:12px;margin-bottom:12px;font-size:12px">
+      <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:3px;background:var(--wine);display:inline-block"></span>დადასტ.</span>
+      <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:3px;background:var(--orange);display:inline-block"></span>მოლოდ.</span>
+      <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:3px;background:var(--blue);display:inline-block"></span>სტუმარი</span>
+    </div>
+    <div class="week-grid">${cols}</div>`;
+}
+
+function openModalForDate(dateStr){
+  openModal(null);
+  document.getElementById('fDate').value=dateStr;
+}
+
+// ═══════════════════════════════════════════════
+// PAGE SWITCH
+// ═══════════════════════════════════════════════
+let currentPage='reservations';
+const PAGE_TITLES={reservations:'დღევანდელი ჯავშნები',floor:'Floor Plan',tables:'მაგიდები',
+  waitlist:'Waitlist',guests:'სტუმრები',analytics:'სტატისტიკა',week:'კვირის ხედი',calendar:'კალენდარი',settings:'⚙️ პარამეტრები'};
+
+function switchPage(page){
+  currentPage=page;
+  const navPages=['reservations','floor','tables','waitlist','guests','analytics','week','calendar','settings'];
+  document.querySelectorAll('.nav-item').forEach((el,i)=>{
+    el.classList.toggle('active',navPages[i]===page);
+  });
+  document.getElementById('pageTitle').textContent=PAGE_TITLES[page]||page;
+  refreshCurrentPage();
+}
+function refreshCurrentPage(){
+  const p=currentPage;
+  if(p==='reservations') renderReservations();
+  else if(p==='floor') renderFloor();
+  else if(p==='tables') renderTablesPage();
+  else if(p==='waitlist') renderWaitlist();
+  else if(p==='guests') renderGuests();
+  else if(p==='analytics') renderAnalytics();
+  else if(p==='week') renderWeekView();
+  else if(p==='calendar') renderCalendarPage();
+  else if(p==='settings') renderSettings();
+}
+
+// ═══════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════
+function formatDate(d){
+  if(d===today()) return 'დღეს';
+  const[y,m,day]=d.split('-');return `${day}/${m}/${y}`;
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ═══════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════
+const DEFAULT_SETTINGS = {
+  days: [false, true, true, true, true, true, true],
+  workOpen: '13:00',
+  workClose: '23:00',
+};
+let appSettings = JSON.parse(localStorage.getItem('shereSettings') || 'null') || JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+function saveSettings(){ try{localStorage.setItem('shereSettings',JSON.stringify(appSettings));}catch(e){} }
+
+function isOpenNow(){
+  const now = new Date();
+  const day = now.getDay();
+  if(!appSettings.days[day]) return false;
+  const hhmm = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  return hhmm >= appSettings.workOpen && hhmm <= appSettings.workClose;
+}
+
+function renderSettings(){
+  const DAY_NAMES = ['კვი','ორშ','სამ','ოთხ','ხუთ','პარ','შაბ'];
+  const DAY_FULL  = ['კვირა','ორშაბათი','სამშაბათი','ოთხშაბათი','ხუთშაბათი','პარასკევი','შაბათი'];
+  const open = isOpenNow();
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="settings-wrap">
+      <div class="settings-card">
+        <div class="settings-card-title">📅 სამუშაო დღეები
+          <span class="status-indicator ${open?'status-open':'status-closed'}">${open?'🟢 ახლა ღიაა':'🔴 ახლა დახურულია'}</span>
+        </div>
+        <div class="days-grid">
+          ${DAY_NAMES.map((d,i)=>`
+            <label class="day-toggle">
+              <input type="checkbox" ${appSettings.days[i]?'checked':''} onchange="toggleDay(${i},this.checked)">
+              <div class="day-chip">${d}</div>
+              <div class="day-lbl">${DAY_FULL[i].slice(0,3)}</div>
+            </label>`).join('')}
+        </div>
+        <div style="font-size:12px;color:var(--muted)">
+          სამუშაო: ${DAY_FULL.filter((_,i)=>appSettings.days[i]).join(', ')||'დღე არ არის არჩეული'}
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <div class="settings-card-title">🕐 სამუშაო საათები</div>
+        <div class="shift-hours-row">
+          <label>გახსნა</label>
+          <input type="time" value="${appSettings.workOpen}" onchange="updateWorkHour('workOpen',this.value)">
+          <span style="color:var(--muted)">—</span>
+          <label>დახურვა</label>
+          <input type="time" value="${appSettings.workClose}" onchange="updateWorkHour('workClose',this.value)">
+        </div>
+        <div style="margin-top:12px;font-size:12px;color:var(--muted)">
+          ⏰ ${appSettings.workOpen} — ${appSettings.workClose}
+        </div>
+      </div>
+
+      <div class="settings-card" style="background:var(--warm);border-style:dashed">
+        <div style="font-size:13px;color:var(--muted);line-height:1.6">
+          <strong style="color:var(--ink)">📌 ინფო:</strong> ცვლილებები ავტომატურად ინახება.
+        </div>
+      </div>
+    </div>`;
+}
+
+function toggleDay(i, val){
+  appSettings.days[i] = val; saveSettings(); renderSettings();
+  showToast(val ? `✔ ${['კვირა','ორშაბათი','სამშაბათი','ოთხშაბათი','ხუთშაბათი','პარასკევი','შაბათი'][i]} დაემატა` : `${['კვირა','ორშაბათი','სამშაბათი','ოთხშაბათი','ხუთშაბათი','პარასკევი','შაბათი'][i]} ამოღებულია`);
+}
+function updateWorkHour(key, val){
+  appSettings[key] = val; saveSettings(); renderSettings(); showToast('✔ განახლდა');
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+setSidebarDate();
+document.getElementById('fDate').value=today();
+renderReservations();
+</script>
+</body>
+</html>
