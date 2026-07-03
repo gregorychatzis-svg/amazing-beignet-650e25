@@ -147,10 +147,36 @@ input[type="month"].filter-input{padding:7px 10px;border-radius:20px;border:1px 
 .btn-danger{background:var(--coral);color:#fff;}
 
 .sheet-actions .btn{margin-bottom:8px;}
+
+.auth-overlay{position:fixed;inset:0;background:var(--cream);display:flex;align-items:center;justify-content:center;padding:24px;z-index:40;}
+.auth-card{width:100%;max-width:340px;}
+.auth-logo{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--ink);text-align:center;margin-bottom:4px;}
+.auth-logo span{color:var(--teal);}
+.auth-sub{text-align:center;color:var(--muted);font-size:12.5px;margin-bottom:22px;}
+.auth-error{background:#FBE9E9;color:var(--coral);font-size:12.5px;padding:9px 12px;border-radius:10px;margin-top:12px;display:none;}
+.auth-error.show{display:block;}
+.auth-spinner{text-align:center;color:var(--muted);font-size:13px;}
 </style>
 </head>
 <body>
-<div class="app">
+
+<div class="auth-overlay" id="authOverlay" style="display:none;">
+  <div class="auth-card">
+    <div class="auth-logo">ჩემი <span>ბიუჯეტი</span></div>
+    <div class="auth-sub" id="authSub">შედი შენს ანგარიშზე</div>
+    <div class="form-label">ელ. ფოსტა</div>
+    <input type="email" class="form-input" id="authEmail" autocomplete="username">
+    <div class="form-label">პაროლი</div>
+    <input type="password" class="form-input" id="authPassword" autocomplete="current-password">
+    <div class="auth-error" id="authError"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="handleSignUp()">რეგისტრაცია</button>
+      <button class="btn btn-primary" onclick="handleSignIn()">შესვლა</button>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="appRoot" style="display:none;">
 
   <div class="topbar">
     <div>
@@ -169,6 +195,12 @@ input[type="month"].filter-input{padding:7px 10px;border-radius:20px;border:1px 
     <div class="nav-tab" data-tab="history" onclick="switchTab('history')"><div class="icon">📋</div><div class="label">ისტორია</div></div>
     <div class="nav-tab" data-tab="charts" onclick="switchTab('charts')"><div class="icon">📊</div><div class="label">გრაფიკები</div></div>
     <div class="nav-tab" data-tab="categories" onclick="switchTab('categories')"><div class="icon">🏷️</div><div class="label">კატეგორიები</div></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="loadOverlay">
+  <div class="modal-sheet" style="text-align:center;padding-top:40px;padding-bottom:40px;">
+    <div class="auth-spinner">იტვირთება...</div>
   </div>
 </div>
 
@@ -226,7 +258,22 @@ input[type="month"].filter-input{padding:7px 10px;border-radius:20px;border:1px 
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
+/* ---------- cloud config ---------- */
+// Fill these in after creating a Supabase project (Project Settings > API)
+// to switch the app from local-only storage to synced cloud storage.
+const SUPABASE_URL = '';
+const SUPABASE_ANON_KEY = '';
+const CLOUD_ENABLED = !!(SUPABASE_URL && SUPABASE_ANON_KEY) && typeof supabase !== 'undefined';
+const sb = CLOUD_ENABLED ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+if(SUPABASE_URL && SUPABASE_ANON_KEY && typeof supabase === 'undefined'){
+  document.addEventListener('DOMContentLoaded', ()=>{
+    alert('კავშირი ვერ დამყარდა სერვერთან — შეამოწმე ინტერნეტი და განაახლე გვერდი.');
+  });
+}
+let currentUserEmail = '';
+
 /* ---------- constants ---------- */
 const STORAGE_KEY = 'budgetTrackerV1';
 const WEEKDAYS = ['ორშ','სამ','ოთხ','ხუთ','პარ','შაბ','კვი'];
@@ -259,6 +306,104 @@ function load(){
   save();
 }
 function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+/* ---------- cloud persistence (Supabase) ---------- */
+function mapTxFromDb(row){
+  return {
+    id: row.id,
+    type: row.type,
+    date: row.date,
+    category: row.category,
+    paymentMethod: row.payment_method,
+    person: row.person,
+    amount: Number(row.amount),
+    note: row.note || '',
+    ts: new Date(row.created_at).getTime()
+  };
+}
+async function seedDefaultCategories(){
+  const defs = defaultState().categories;
+  const rows = [];
+  Object.entries(defs).forEach(([group,list])=>{
+    list.forEach(name=> rows.push({ group_name: group, name }));
+  });
+  await sb.from('categories').insert(rows);
+}
+async function loadCloud(){
+  const [catRes, txRes] = await Promise.all([
+    sb.from('categories').select('*'),
+    sb.from('transactions').select('*')
+  ]);
+  if(catRes.error || txRes.error){
+    alert('მონაცემების ჩატვირთვის შეცდომა: ' + ((catRes.error||txRes.error).message));
+    return;
+  }
+  if(catRes.data.length === 0){
+    await seedDefaultCategories();
+    return loadCloud();
+  }
+  const cats = { income: [], expense: [], salary: [] };
+  catRes.data.forEach(r=>{ if(cats[r.group_name]) cats[r.group_name].push(r.name); });
+  state = { categories: cats, transactions: txRes.data.map(mapTxFromDb) };
+}
+async function persistAddTransaction(tx){
+  if(!CLOUD_ENABLED){ state.transactions.push(tx); save(); return tx; }
+  const { data, error } = await sb.from('transactions').insert({
+    type: tx.type, date: tx.date, category: tx.category,
+    payment_method: tx.paymentMethod, person: tx.person, amount: tx.amount, note: tx.note
+  }).select().single();
+  if(error){ alert('შენახვის შეცდომა: ' + error.message); return null; }
+  const mapped = mapTxFromDb(data);
+  state.transactions.push(mapped);
+  return mapped;
+}
+async function persistUpdateTransaction(id, tx){
+  if(!CLOUD_ENABLED){
+    const idx = state.transactions.findIndex(t=>t.id===id);
+    if(idx > -1) state.transactions[idx] = tx;
+    save();
+    return tx;
+  }
+  const { data, error } = await sb.from('transactions').update({
+    type: tx.type, date: tx.date, category: tx.category,
+    payment_method: tx.paymentMethod, person: tx.person, amount: tx.amount, note: tx.note
+  }).eq('id', id).select().single();
+  if(error){ alert('განახლების შეცდომა: ' + error.message); return null; }
+  const mapped = mapTxFromDb(data);
+  const idx = state.transactions.findIndex(t=>t.id===id);
+  if(idx > -1) state.transactions[idx] = mapped;
+  return mapped;
+}
+async function persistDeleteTransaction(id){
+  if(!CLOUD_ENABLED){
+    state.transactions = state.transactions.filter(t=>t.id!==id);
+    save();
+    return;
+  }
+  const { error } = await sb.from('transactions').delete().eq('id', id);
+  if(error){ alert('წაშლის შეცდომა: ' + error.message); return; }
+  state.transactions = state.transactions.filter(t=>t.id!==id);
+}
+async function persistAddCategory(group, name){
+  if(!CLOUD_ENABLED){
+    state.categories[group].push(name);
+    save();
+    return;
+  }
+  const { error } = await sb.from('categories').insert({ group_name: group, name });
+  if(error){ alert('დამატების შეცდომა: ' + error.message); return; }
+  state.categories[group].push(name);
+}
+async function persistRemoveCategory(group, name){
+  if(!CLOUD_ENABLED){
+    state.categories[group] = state.categories[group].filter(c=>c!==name);
+    save();
+    return;
+  }
+  const { error } = await sb.from('categories').delete().eq('group_name', group).eq('name', name);
+  if(error){ alert('წაშლის შეცდომა: ' + error.message); return; }
+  state.categories[group] = state.categories[group].filter(c=>c!==name);
+}
 
 /* ---------- helpers ---------- */
 function esc(s){
@@ -501,6 +646,13 @@ function renderCategories(){
   html += catGroupHtml('income', 'შემოსავლის კატეგორიები');
   html += catGroupHtml('expense', 'გასავლის კატეგორიები');
   html += catGroupHtml('salary', 'ხელფასის მიმღებები');
+  if(CLOUD_ENABLED){
+    html += `<div class="cat-group">
+      <div class="section-title">ანგარიში</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">${esc(currentUserEmail)}</div>
+      <button class="btn btn-ghost" style="width:100%" onclick="handleSignOut()">🚪 გამოსვლა</button>
+    </div>`;
+  }
   document.getElementById('content').innerHTML = html;
 }
 function catGroupHtml(group, title){
@@ -514,24 +666,22 @@ function catGroupHtml(group, title){
   </div></div>`;
   return html;
 }
-function addCategory(group){
+async function addCategory(group){
   const input = document.getElementById('add-'+group);
   const val = input.value.trim();
   if(!val) return;
   if(state.categories[group].includes(val)){ input.value=''; return; }
-  state.categories[group].push(val);
-  save();
+  await persistAddCategory(group, val);
   input.value = '';
   renderCategories();
 }
-function removeCategory(group, name){
+async function removeCategory(group, name){
   const inUse = state.transactions.some(t=>{
     if(group==='salary') return t.person === name;
     return t.category === name;
   });
   if(inUse && !confirm('ეს კატეგორია გამოყენებულია ჩანაწერებში. მაინც წავშალო?')) return;
-  state.categories[group] = state.categories[group].filter(c=>c!==name);
-  save();
+  await persistRemoveCategory(group, name);
   renderCategories();
 }
 
@@ -592,7 +742,7 @@ function setFormCategory(c){ formCategory = c; renderForm(); }
 function setFormPayment(p){ formPayment = p; renderForm(); }
 function setFormPerson(p){ formPerson = p; renderForm(); }
 
-function saveTransaction(){
+async function saveTransaction(){
   const date = document.getElementById('formDate').value || todayStr();
   const amount = parseFloat(document.getElementById('formAmount').value);
   const note = document.getElementById('formNote').value.trim();
@@ -615,12 +765,10 @@ function saveTransaction(){
   };
 
   if(editingId){
-    const idx = state.transactions.findIndex(t=>t.id===editingId);
-    if(idx > -1) state.transactions[idx] = tx;
+    await persistUpdateTransaction(editingId, tx);
   } else {
-    state.transactions.push(tx);
+    await persistAddTransaction(tx);
   }
-  save();
   closeAddModal();
   render();
 }
@@ -638,11 +786,10 @@ function closeActionSheet(){
   document.getElementById('actionOverlay').classList.remove('open');
   sheetTxId = null;
 }
-function deleteFromSheet(){
+async function deleteFromSheet(){
   if(!sheetTxId) return;
   if(!confirm('წავშალო ეს ჩანაწერი?')) return;
-  state.transactions = state.transactions.filter(t=>t.id!==sheetTxId);
-  save();
+  await persistDeleteTransaction(sheetTxId);
   closeActionSheet();
   render();
 }
@@ -663,9 +810,71 @@ function editFromSheet(){
   document.getElementById('addOverlay').classList.add('open');
 }
 
+/* ---------- auth (cloud mode only) ---------- */
+function showAuthScreen(message){
+  document.getElementById('loadOverlay').classList.remove('open');
+  document.getElementById('appRoot').style.display = 'none';
+  document.getElementById('authOverlay').style.display = 'flex';
+  document.getElementById('authSub').textContent = message || 'შედი შენს ანგარიშზე';
+  document.getElementById('authError').classList.remove('show');
+}
+function showAuthError(msg){
+  const el = document.getElementById('authError');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+async function handleSignIn(){
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if(!email || !password){ showAuthError('შეავსე ორივე ველი'); return; }
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if(error){ showAuthError(error.message); return; }
+}
+async function handleSignUp(){
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if(!email || !password){ showAuthError('შეავსე ორივე ველი'); return; }
+  if(password.length < 6){ showAuthError('პაროლი უნდა იყოს მინ. 6 სიმბოლო'); return; }
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if(error){ showAuthError(error.message); return; }
+  if(data.session){ return; }
+  showAuthError('რეგისტრაცია წარმატებულია — შეამოწმე ელ. ფოსტა დასადასტურებლად, შემდეგ შედი.');
+}
+async function handleSignOut(){
+  await sb.auth.signOut();
+}
+async function onSignedIn(session){
+  currentUserEmail = session.user.email || '';
+  document.getElementById('authOverlay').style.display = 'none';
+  document.getElementById('loadOverlay').classList.add('open');
+  document.getElementById('appRoot').style.display = 'none';
+  await loadCloud();
+  document.getElementById('loadOverlay').classList.remove('open');
+  document.getElementById('appRoot').style.display = 'flex';
+  switchTab('home');
+}
+
 /* ---------- init ---------- */
-load();
-switchTab('home');
+async function initApp(){
+  if(CLOUD_ENABLED){
+    document.getElementById('loadOverlay').classList.add('open');
+    const { data: { session } } = await sb.auth.getSession();
+    if(session){
+      await onSignedIn(session);
+    } else {
+      showAuthScreen();
+    }
+    sb.auth.onAuthStateChange((event, session)=>{
+      if(event === 'SIGNED_IN' && session) onSignedIn(session);
+      else if(event === 'SIGNED_OUT'){ state = defaultState(); showAuthScreen(); }
+    });
+  } else {
+    load();
+    document.getElementById('appRoot').style.display = 'flex';
+    switchTab('home');
+  }
+}
+initApp();
 
 if('serviceWorker' in navigator){
   window.addEventListener('load', ()=>{
